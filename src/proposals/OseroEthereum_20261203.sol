@@ -8,14 +8,14 @@ import {ITransferAssetController} from "diamond-pau/src/facets/transfer-asset/IT
 import {IController} from "diamond-pau/src/interfaces/IController.sol";
 import {IRateLimits} from "diamond-pau/src/interfaces/IRateLimits.sol";
 
-import {BaseSpell} from "../BaseSpell.sol";
+import {OseroPayloadEthereum} from "../OseroPayloadEthereum.sol";
 
 /// @title  December 3, 2026 Osero Ethereum Proposal
 /// @notice Enables the Transfer Asset facet on the Osero PAU controller with a USDS transfer rate limit to
 ///         the Test NFAT Facility ALM Proxy, and onboards the Test NFAT Facility: enables the NFAT Prime facet,
 ///         adds the facility's subscribe rate limit and sets its withdraw and collect rate limits to unlimited.
 /// @custom:forum https://forum.skyeco.com/t/december-3-2026-proposed-changes-to-osero-for-upcoming-spell/28433
-contract OseroEthereum_20261203 is BaseSpell {
+contract OseroEthereum_20261203 is OseroPayloadEthereum {
     // Contract: USDS / Source: https://chainlog.skyeco.com/ (key: USDS)
     address internal constant USDS = 0xdC035D45d973E3EC169d2276DDab16f1e407384F;
 
@@ -27,17 +27,9 @@ contract OseroEthereum_20261203 is BaseSpell {
     // Contract: Test NFAT Facility (`NFATFacility`), deployed by Test Halo at block 26,443,860 / Source: https://forum.skyeco.com/t/december-3-2026-proposed-changes-to-osero-for-upcoming-spell/28433 (Pre-deployed contracts #2)
     address internal constant TEST_NFAT_FACILITY = 0x02Cb9629B0806b11202C59433eCe4e664C521128;
 
-    bytes32 internal constant TRANSFER_ASSET_FACET_INTEGRATION_ID = "TRANSFER_ASSET_FACET";
-    bytes32 internal constant NFAT_PRIME_FACET_INTEGRATION_ID = "NFAT_PRIME_FACET";
-
-    // USDS-denominated (18 decimals) limits. The withdraw and collect keys are unlimited.
-    uint256 internal constant USDS_TRANSFER_MAX = 1_000_000e18;
-    uint256 internal constant USDS_TRANSFER_SLOPE = uint256(1_000_000e18) / 1 days;
-
-    uint256 internal constant NFAT_SUBSCRIBE_MAX = 5_000_000e18;
-    uint256 internal constant NFAT_SUBSCRIBE_SLOPE = uint256(1_000_000e18) / 1 days;
-
-    function execute() external override {
+    // `PAYLOAD_BASE` is left unset: this spell has no Base actions, so `OseroPayloadEthereum.execute` sends no
+    // message to Base.
+    function _execute() internal override {
         // [Ethereum] Proposed action #1: Enable the Transfer Asset integration on the Osero `Controller`
         //   Forum : https://forum.skyeco.com/t/december-3-2026-proposed-changes-to-osero-for-upcoming-spell/28433
         _enableTransferAssetIntegration();
@@ -74,7 +66,7 @@ contract OseroEthereum_20261203 is BaseSpell {
 
     function _enableTransferAssetIntegration() private {
         bytes32[] memory ids = new bytes32[](1);
-        ids[0] = TRANSFER_ASSET_FACET_INTEGRATION_ID; // BEFORE: not wired on the controller, AFTER: wired from the beacon config
+        ids[0] = "TRANSFER_ASSET_FACET"; // BEFORE: not wired on the controller, AFTER: wired from the beacon config
         IController(OseroEthereum.OSERO_CONTROLLER).updateIntegrations(ids);
     }
 
@@ -82,14 +74,14 @@ contract OseroEthereum_20261203 is BaseSpell {
         IRateLimits(OseroEthereum.OSERO_RATE_LIMITS).setRateLimitData({
             key: ITransferAssetController(OseroEthereum.OSERO_CONTROLLER)
                 .transferAsset_getTransferRateLimitKey(USDS, TEST_NFAT_FACILITY_ALM_PROXY),
-            maxAmount: USDS_TRANSFER_MAX, // BEFORE: unset, AFTER: 1_000_000e18
-            slope: USDS_TRANSFER_SLOPE // BEFORE: unset, AFTER: uint256(1_000_000e18) / 1 days
+            maxAmount: 1_000_000e18, // BEFORE: unset, AFTER: 1,000,000 USDS
+            slope: uint256(1_000_000e18) / 1 days // BEFORE: unset, AFTER: 1,000,000 USDS/day
         });
     }
 
     function _enableNfatPrimeIntegration() private {
         bytes32[] memory ids = new bytes32[](1);
-        ids[0] = NFAT_PRIME_FACET_INTEGRATION_ID; // BEFORE: not wired on the controller, AFTER: wired from the beacon config
+        ids[0] = "NFAT_PRIME_FACET"; // BEFORE: not wired on the controller, AFTER: wired from the beacon config
         IController(OseroEthereum.OSERO_CONTROLLER).updateIntegrations(ids);
     }
 
@@ -97,8 +89,8 @@ contract OseroEthereum_20261203 is BaseSpell {
         IRateLimits(OseroEthereum.OSERO_RATE_LIMITS).setRateLimitData({
             key: INFATPrimeController(OseroEthereum.OSERO_CONTROLLER)
                 .nfatPrime_getSubscribeRateLimitKey(TEST_NFAT_FACILITY, USDS),
-            maxAmount: NFAT_SUBSCRIBE_MAX, // BEFORE: unset, AFTER: 5_000_000e18
-            slope: NFAT_SUBSCRIBE_SLOPE // BEFORE: unset, AFTER: uint256(1_000_000e18) / 1 days
+            maxAmount: 5_000_000e18, // BEFORE: unset, AFTER: 5,000,000 USDS
+            slope: uint256(1_000_000e18) / 1 days // BEFORE: unset, AFTER: 1,000,000 USDS/day
         });
     }
 

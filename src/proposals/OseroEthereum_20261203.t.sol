@@ -26,6 +26,7 @@ import {
     PauWire
 } from "../test-harness/OseroTestBase.sol";
 import {CommonPauSpellTests, ExpectedIntegration} from "../test-harness/CommonPauSpellTests.sol";
+import {IOseroPayloadEthereumLike} from "../test-harness/CrossChainSpellRunner.sol";
 
 interface ITransferAssetControllerLike {
     function transferAsset_VERSION() external view returns (string memory);
@@ -769,6 +770,12 @@ contract OseroEthereum_20261203_Test is CommonPauSpellTests {
         // The first action is updateIntegrations, whose onlyAdmin check requires SubProxy authority.
         vm.expectRevert(abi.encodeWithSignature("NotAdmin(address)", payload));
         ISpellLike(payload).execute();
+    }
+
+    /// @dev The spell has no Base actions: `PAYLOAD_BASE` is unset, so `OseroPayloadEthereum.execute` sends no
+    ///      message to Base.
+    function test_ETHEREUM_spellRelaysNoBasePayload() public view {
+        assertEq(IOseroPayloadEthereumLike(payload).PAYLOAD_BASE(), address(0), "payload-base-set");
     }
 
     function test_ETHEREUM_actorCannotChangeIntegrations() public {
