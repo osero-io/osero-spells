@@ -131,20 +131,18 @@ contract IdentityNetworkMock {
 }
 
 contract OseroEthereum_20261203_Test is CommonPauSpellTests {
-    // Forks at the technical scope readback block for the Test Halo side (November 19, 2026 01:07:11 UTC, Pre-requirements
-    // #3-4). The NFAT Prime Facet, the Test NFAT Facility and the Test NFAT Facility Diamond PAU are deployed at that
-    // block. Two things the December 3, 2026 Executive Vote does, and one pre-state the tests assume, are not on-chain
-    // yet. `setUp` simulates each until MAINNET_FORK_BLOCK is moved past it:
+    // Forks at the block that deploys DEPLOYED_PAYLOAD (November 26, 2026 22:14:59 UTC). The November 19, 2026 Osero
+    // spell executed before it, at block 26,478,415, so `_executeNovember19SpellIfPending` is a no-op and the tests run
+    // with its `CCTP_FACET` integration and CCTP keys in place. Two things the December 3, 2026 Executive Vote does are
+    // not on-chain yet. `setUp` simulates each until MAINNET_FORK_BLOCK is moved past it:
     // - the Sky Core spell registers the NFAT Prime Facet on the Sky PAU Beacon (Pre-requirements #1,
     //   `_registerNfatPrimeFacetAsSkyCore`);
     // - the Executive Vote initializes the Test NFAT Facility (Pre-requirements #3, #7,
-    //   `_initializeTestNfatFacilityAsTestHalo`);
-    // - the November 19, 2026 Osero spell has not executed (`_executeNovember19SpellIfPending`). This spell does not
-    //   depend on it, but the tests expect its `CCTP_FACET` integration and CCTP keys to be in place.
-    uint256 internal constant MAINNET_FORK_BLOCK = 26_445_734;
+    //   `_initializeTestNfatFacilityAsTestHalo`).
+    uint256 internal constant MAINNET_FORK_BLOCK = 26_502_294;
 
-    // The on-chain payload; address(0) until it is deployed.
-    address internal constant DEPLOYED_PAYLOAD = address(0);
+    // The on-chain payload, deployed in tx 0x8a8a8fb3824a00cce6526ec0c80422516f214429ef07c3715f86ea1cd596d253.
+    address internal constant DEPLOYED_PAYLOAD = 0x23746C0C71a05428a59f4EF05dd45671E1f46d06;
 
     // `OseroEthereum_20261119`, deployed and plotted for the November 19, 2026 Sky Core spell.
     address internal constant NOVEMBER_19_PAYLOAD = 0xC1989b5c81eA2bC4A6Abda0e73e3E3C48D500d05;
