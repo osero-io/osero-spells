@@ -3,30 +3,67 @@ name: CI
 permissions: {}
 
 on:
+  # Branch pushes are covered by `pull_request`; also running on them duplicated every PR run.
   push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
+# A new push to a PR cancels its older run. Runs on main always finish.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # Pinned so a Foundry release cannot change formatting or remapping resolution under us.
+  FOUNDRY_VERSION: v1.10.1
+
 jobs:
-  check:
-    name: Foundry project
+  fmt:
+    name: Format
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     permissions:
       contents: read
     steps:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-          submodules: recursive
 
       - name: Install Foundry
         uses: foundry-rs/foundry-toolchain@v1
-
-      - name: Show Forge version
-        run: forge --version
+        with:
+          version: ${{ env.FOUNDRY_VERSION }}
+          cache: false
 
       - name: Run Forge fmt
         run: forge fmt --check
+
+  test:
+    name: Build and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Init submodules
+        run: scripts/init-submodules.sh
+
+      - name: Install Foundry
+        uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: ${{ env.FOUNDRY_VERSION }}
+          # Caches fork RPC responses. Fork blocks are set in the Solidity sources, so a new key is only needed when
+          # they change; otherwise the newest cache from this PR or main is restored.
+          cache-key: rpc-${{ hashFiles('src/**/*.sol') }}
+          cache-restore-keys: rpc-
+
+      - name: Show Forge version
+        run: forge --version
 
       - name: Run Forge build
         run: forge build --sizes

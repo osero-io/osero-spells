@@ -42,6 +42,15 @@ devenv shell
 
 Alternatively, install [Foundry](https://getfoundry.sh/) yourself.
 
+Fetch the dependencies with:
+
+```shell
+scripts/init-submodules.sh
+```
+
+It shallowly clones only the submodules the build uses (about 100 MB, under a minute), instead of the ~230 nested
+repositories that `git submodule update --init --recursive` fetches.
+
 Tests fork Ethereum mainnet and Base, so archive-capable RPC endpoints are required in `.env`:
 
 ```shell
@@ -78,4 +87,5 @@ forge test
 forge fmt
 ```
 
-CI enforces `forge fmt --check`, `forge build --sizes`, and the full test suite.
+CI enforces `forge fmt --check` (in its own job) and `forge build --sizes` plus the full test suite (in a second job,
+on the dependencies `scripts/init-submodules.sh` fetches). Pushes to `main` and pull requests trigger it.
