@@ -19,6 +19,12 @@ docs/
 .env.*
 !.env.schema
 
+# Left over from the devenv setup, kept so old checkouts don't surface their local state
+.devenv*
+devenv.local.nix
+devenv.local.yaml
+.direnv
+
 # Local mise overrides
 mise.local.toml
 .mise.local.toml

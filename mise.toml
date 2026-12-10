@@ -1,8 +1,9 @@
 # Tools and tasks for this repo. Install the tools with `mise install`, list the tasks with `mise tasks`.
 #
 # Tasks that fork a chain (`test`, `test:spells`, `script`) run under `varlock run`, which loads and validates the
-# variables declared in `.env.schema` from `.env`, `.env.local` and the process environment. The other tasks get no
-# secrets. Extra arguments go to the wrapped command: `mise run test -- --match-test test_ETHEREUM -vvv`.
+# variables declared in `.env.schema` from `.env`, `.env.local` and the process environment. The other tasks skip
+# varlock. Forge itself reads `.env` on every run, so keep RPC values in `.env.local`. Extra arguments go to the
+# wrapped command: `mise run test -- --match-test test_ETHEREUM -vvv`.
 
 [tools]
 # Pinned so a Foundry release cannot change formatting or remapping resolution under us. CI installs from this file.
@@ -22,7 +23,7 @@ description = "Run every test, library unit tests included (CI runs this)"
 run = "varlock run -- forge test"
 
 [tasks."test:spells"]
-description = "Run the spell tests only"
+description = "Run the active spell tests in src/proposals only"
 run = "varlock run -- forge test --match-path 'src/proposals/*'"
 
 [tasks.script]

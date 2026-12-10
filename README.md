@@ -51,7 +51,8 @@ It runs `scripts/init-submodules.sh`, which shallowly clones only the submodules
 minute), instead of the ~230 nested repositories that `git submodule update --init --recursive` fetches.
 
 Tests fork Ethereum mainnet and Base, so they need archive-capable RPC endpoints. `.env.schema` declares the variables;
-set their values in the git-ignored `.env` or `.env.local`:
+set their values in the git-ignored `.env.local` (Forge reads `.env` itself on every command, so values there also reach
+tasks that skip varlock):
 
 ```shell
 MAINNET_RPC_URL=<your-ethereum-mainnet-archive-rpc-url>
@@ -62,7 +63,7 @@ BASE_RPC_URL=<your-base-archive-rpc-url>
 validates it against the schema and masks the values.
 
 The tasks that need the env (`test`, `test:spells` and `script`) run their command under `varlock run`, which loads and
-validates it first. The other tasks get no env. Extra arguments go to the wrapped command, for example
+validates it first. The other tasks skip varlock. Extra arguments go to the wrapped command, for example
 `mise run test -- --match-test test_ETHEREUM -vvv`.
 
 ## Build
@@ -73,7 +74,7 @@ mise run build
 
 ## Test
 
-Spell tests only (what matters for a spell review — the library tests don't count toward spell
+Active spell tests in `src/proposals/` only (what matters for a spell review — the library tests don't count toward spell
 coverage):
 
 ```shell
