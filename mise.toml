@@ -1,0 +1,50 @@
+# Tools and tasks for this repo. Install the tools with `mise install`, list the tasks with `mise tasks`.
+#
+# Tasks that fork a chain (`test`, `test:spells`, `script`) run under `varlock run`, which loads and validates the
+# variables declared in `.env.schema` from `.env`, `.env.local` and the process environment. The other tasks get no
+# secrets. Extra arguments go to the wrapped command: `mise run test -- --match-test test_ETHEREUM -vvv`.
+
+[tools]
+# Pinned so a Foundry release cannot change formatting or remapping resolution under us. CI installs from this file.
+foundry = "1.10.1"
+"github:dmno-dev/varlock" = { version = "1.26.0", version_prefix = "varlock@" }
+
+[tasks.init]
+description = "Shallowly fetch the submodules the build uses"
+run = "scripts/init-submodules.sh"
+
+[tasks.build]
+description = "Compile the contracts"
+run = "forge build"
+
+[tasks.test]
+description = "Run every test, library unit tests included (CI runs this)"
+run = "varlock run -- forge test"
+
+[tasks."test:spells"]
+description = "Run the spell tests only"
+run = "varlock run -- forge test --match-path 'src/proposals/*'"
+
+[tasks.script]
+description = "Run a Forge script with the env loaded: mise run script -- <path> [flags]"
+run = "varlock run -- forge script"
+
+[tasks.fmt]
+description = "Format the Solidity sources"
+run = "forge fmt"
+
+[tasks."fmt:check"]
+description = "Check formatting without writing"
+run = "forge fmt --check"
+
+[tasks.env]
+description = "Validate the env against .env.schema, with sensitive values masked"
+run = "varlock load"
+
+[tasks.ci]
+description = "Run the CI checks in order: format, build with sizes, every test"
+run = [
+  "mise run fmt:check",
+  "mise run build -- --sizes",
+  "mise run test",
+]
