@@ -14,10 +14,6 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || format('run-{0}', github.run_id) }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-env:
-  # Pinned so a Foundry release cannot change formatting or remapping resolution under us.
-  FOUNDRY_VERSION: v1.10.1
-
 jobs:
   fmt:
     name: Format
@@ -30,14 +26,12 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Install Foundry
-        uses: foundry-rs/foundry-toolchain@v1
-        with:
-          version: ${{ env.FOUNDRY_VERSION }}
-          cache: false
+      # Installs the Foundry version `mise.toml` pins, so formatting matches local `mise run fmt`.
+      - name: Install tools
+        uses: jdx/mise-action@v5
 
       - name: Run Forge fmt
-        run: forge fmt --check
+        run: mise run fmt:check
 
   test:
     name: Build and test
@@ -50,26 +44,31 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Init submodules
-        run: scripts/init-submodules.sh
+      # Installs the Foundry and varlock versions `mise.toml` pins.
+      - name: Install tools
+        uses: jdx/mise-action@v5
 
-      - name: Install Foundry
-        uses: foundry-rs/foundry-toolchain@v1
+      - name: Init submodules
+        run: mise run init
+
+      # Caches fork RPC responses. Fork blocks are set in the Solidity sources, so a new key is only needed when they
+      # change; otherwise the newest cache from this PR or main is restored.
+      - name: Cache fork RPC responses
+        uses: actions/cache@v5
         with:
-          version: ${{ env.FOUNDRY_VERSION }}
-          # Caches fork RPC responses. Fork blocks are set in the Solidity sources, so a new key is only needed when
-          # they change; otherwise the newest cache from this PR or main is restored.
-          cache-key: rpc-${{ hashFiles('src/**/*.sol') }}
-          cache-restore-keys: rpc-
+          path: ~/.foundry/cache/rpc
+          key: rpc-${{ hashFiles('src/**/*.sol') }}
+          restore-keys: rpc-
 
       - name: Show Forge version
         run: forge --version
 
       - name: Run Forge build
-        run: forge build --sizes
+        run: mise run build -- --sizes
 
+      # `mise run test` loads these through varlock, which validates them against `.env.schema`.
       - name: Run Forge tests
         env:
           MAINNET_RPC_URL: ${{ secrets.MAINNET_RPC_URL }}
           BASE_RPC_URL: ${{ secrets.BASE_RPC_URL || 'https://mainnet.base.org' }}
-        run: forge test -vvv
+        run: mise run test -- -vvv

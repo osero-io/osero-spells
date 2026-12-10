@@ -34,58 +34,71 @@ test runs the spell's own relay.
 
 ## Setup
 
-The repo ships a [devenv](https://devenv.sh/) environment with Foundry preinstalled:
+The repo pins its tools in `mise.toml`: [Foundry](https://getfoundry.sh/) and [varlock](https://varlock.dev), which
+loads the env. Install [mise](https://mise.jdx.dev/), then the tools:
 
 ```shell
-devenv shell
+mise install
 ```
 
-Alternatively, install [Foundry](https://getfoundry.sh/) yourself.
-
-Fetch the dependencies with:
+`mise tasks` lists every task. Fetch the dependencies with:
 
 ```shell
-scripts/init-submodules.sh
+mise run init
 ```
 
-It shallowly clones only the submodules the build uses (about 100 MB, under a minute), instead of the ~230 nested
-repositories that `git submodule update --init --recursive` fetches.
+It runs `scripts/init-submodules.sh`, which shallowly clones only the submodules the build uses (about 100 MB, under a
+minute), instead of the ~230 nested repositories that `git submodule update --init --recursive` fetches.
 
-Tests fork Ethereum mainnet and Base, so archive-capable RPC endpoints are required in `.env`:
+Tests fork Ethereum mainnet and Base, so they need archive-capable RPC endpoints. `.env.schema` declares the variables;
+set their values in the git-ignored `.env.local` (Forge reads `.env` itself on every command, so values there also reach
+tasks that skip varlock):
 
 ```shell
 MAINNET_RPC_URL=<your-ethereum-mainnet-archive-rpc-url>
 BASE_RPC_URL=<your-base-archive-rpc-url>
 ```
 
-`BASE_RPC_URL` falls back to the public `https://mainnet.base.org` endpoint when unset.
+`BASE_RPC_URL` defaults to the public `https://mainnet.base.org` endpoint. Check the env with `mise run env`, which
+validates it against the schema and masks the values.
+
+The tasks that need the env (`test`, `test:spells` and `script`) run their command under `varlock run`, which loads and
+validates it first. The other tasks skip varlock. Extra arguments go to the wrapped command, for example
+`mise run test -- --match-test test_ETHEREUM -vvv`.
 
 ## Build
 
 ```shell
-forge build
+mise run build
 ```
 
 ## Test
 
-Spell tests only (what matters for a spell review — the library tests don't count toward spell
+Active spell tests in `src/proposals/` only (what matters for a spell review — the library tests don't count toward spell
 coverage):
 
 ```shell
-forge test --match-path "src/proposals/*"
+mise run test:spells
 ```
 
-Everything, including library unit tests (CI runs this):
+Everything, including library unit tests:
 
 ```shell
-forge test
+mise run test
 ```
+
+## Scripts
+
+`mise run script -- <script path> [forge script flags]` runs `forge script` with the env loaded.
 
 ## Format
 
 ```shell
-forge fmt
+mise run fmt
 ```
 
-CI enforces `forge fmt --check` (in its own job) and `forge build --sizes` plus the full test suite (in a second job,
-on the dependencies `scripts/init-submodules.sh` fetches). Pushes to `main` and pull requests trigger it.
+## CI
+
+CI installs the tools through `mise.toml` and runs the same tasks: `mise run fmt:check` in its own job, and
+`mise run build -- --sizes` plus `mise run test` in a second job, on the dependencies `mise run init` fetches. Pushes
+to `main` and pull requests trigger it. `mise run ci` runs those checks locally, in that order.

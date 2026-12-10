@@ -17,28 +17,16 @@ docs/
 # Dotenv file
 .env
 .env.*
-!.env.example
+!.env.schema
 
-# Devenv
+# Left over from the devenv setup, kept so old checkouts don't surface their local state
 .devenv*
 devenv.local.nix
 devenv.local.yaml
-
-# direnv
 .direnv
 
-# pre-commit
-.pre-commit-config.yaml
+# Local mise overrides
+mise.local.toml
+.mise.local.toml
 
 soljson-*.js
-
-# Devenv
-.devenv*
-devenv.local.nix
-devenv.local.yaml
-
-# direnv
-.direnv
-
-# pre-commit
-.pre-commit-config.yaml
